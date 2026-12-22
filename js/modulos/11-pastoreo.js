@@ -1,0 +1,36 @@
+/* U3. Pastoreo de Daphnia y cascada trófica. */
+(function () {
+  const M = HIDRO.motor, { N, frac } = M, K = 200;
+  HIDRO.modulo({
+    id: 'pastoreo', grupo: 's2', unidad: 'U3', orden: 11, corto: 'Pastoreo de Daphnia', titulo: 'Pastoreo de Daphnia y cascada trófica',
+    idea: 'Cada Daphnia filtra unos mililitros de agua al día. Si entre todas filtran más rápido de lo que las algas crecen, el agua se aclara; si los peces se las comen, se pone verde.',
+    controles: [
+      { id: 'D', et: 'Daphnia antes de los peces', un: 'ind/L', min: 0, max: 100, paso: 1, ini: 50 }, { id: 'F', et: 'Agua que filtra cada una', un: 'mL/día', min: 1, max: 40, paso: 1, ini: 15, ayuda: 'Las grandes filtran mucho más que las pequeñas.' }, { id: 'x', et: 'Daphnia que se comen los peces', un: '%', min: 0, max: 98, paso: 1, ini: 20 },
+      { id: 'mu', et: 'Crecimiento de las algas', un: 'día⁻¹', min: 0.05, max: 1.5, paso: 0.05, ini: 0.4 }, { id: 'A', et: 'Clorofila al comenzar', un: 'µg/L', min: 1, max: 150, paso: 1, ini: 30 }, { id: 't', et: 'Días', un: 'días', min: 0, max: 20, paso: 0.5, ini: 10 },
+    ],
+    escenarios: [['Agua clara con Daphnia', { D: 50, F: 15, x: 20, mu: 0.4, A: 30, t: 10 }], ['Muchos peces planctívoros', { D: 50, F: 15, x: 90, mu: 0.4, A: 30, t: 10 }], ['Daphnia pequeñas', { D: 60, F: 3, x: 20, mu: 0.4, A: 30, t: 10 }], ['Sin zooplancton', { D: 0, F: 15, x: 0, mu: 0.4, A: 10, t: 10 }]],
+    calcular(p) { const q = p.D * (1 - p.x / 100), g = (q * p.F) / 1000, A = M.pastoreo(p.A, p.mu, g, K, p.t); return { q, g, r: p.mu - g, A, eq: p.mu > g ? K * (1 - g / p.mu) : 0, min: (p.mu * 1000) / p.F }; },
+    resultados: (r, p) => [['Agua del lago filtrada al día', N(100 * r.g, 3), '%', { principal: 1 }], [`Clorofila a los ${N(p.t)} días`, N(r.A, 3), 'µg/L', { principal: 1 }], ['Daphnia que quedan', N(r.q, 3), 'ind/L'], ['Daphnia para frenar las algas', N(r.min, 3), 'ind/L'], ['Clorofila a la que se estabiliza', N(r.eq, 3), 'µg/L']],
+    revision: (r) => [{ ok: r.r <= 0, t: r.r <= 0 ? 'El pastoreo le gana al crecimiento: el agua se aclara.' : 'Las algas crecen más rápido de lo que se las comen.' }],
+    viendo: (r, p) => (r.r <= 0 ? `Las ${N(r.q, 3)} Daphnia por litro filtran ${N(100 * r.g, 3)} % del lago cada día: las algas no alcanzan a reponerse.` : p.x > 60 ? `Los peces se comieron ${N(p.x)} % de las Daphnia. Quedan pocas filtrando y las algas se multiplican.` : `Las Daphnia filtran ${N(100 * r.g, 3)} % del lago al día, pero las algas crecen más rápido.`),
+    ojo: 'Más peces no siempre es un lago más sano. Si son planctívoros, se comen a quien limpiaba el agua: por eso a veces se retiran o se siembran sus depredadores.',
+    modelo: (r, p) => [{ t: 'Parte del lago filtrada cada día', f: `<i>g</i> = ${frac('<i>D</i>·(1 − <i>x</i>)·<i>F</i>', '1.000')}`, s: `${N(p.D)} × ${N(1 - p.x / 100)} × ${N(p.F)} ÷ 1.000 = <b>${N(r.g)} día⁻¹</b>` }, { t: 'Balance de las algas', f: `${frac('<i>dA</i>', '<i>dt</i>')} = µ<i>A</i>${frac('<i>K</i> − <i>A</i>', '<i>K</i>')} − <i>gA</i>, con <i>K</i> = ${K} µg/L`, s: `µ − <i>g</i> = ${N(p.mu)} − ${N(r.g)} = <b>${N(r.r)} día⁻¹</b>` }, { t: 'Daphnia que se necesitan', f: `<i>D</i><sub>mín</sub> = ${frac('1.000·µ', '<i>F</i>')}`, s: `1.000 × ${N(p.mu)} ÷ ${N(p.F)} = <b>${N(r.min)} ind/L</b>` }],
+    grafica: (r, p) => { const g0 = (p.D * p.F) / 1000, a = M.muestra((t) => M.pastoreo(p.A, p.mu, r.g, K, t), 0, 20), b = M.muestra((t) => M.pastoreo(p.A, p.mu, 0, K, t), 0, 20), c = M.muestra((t) => M.pastoreo(p.A, p.mu, g0, K, t), 0, 20); return { titulo: r.r <= 0 ? 'Con este pastoreo las algas bajan' : 'Con este pastoreo las algas suben', ejeX: { et: 'Tiempo', un: 'días', min: 0, max: 20 }, ejeY: { et: 'Clorofila', un: 'µg/L', min: 0, max: Math.max(20, 1.1 * Math.max(...a.concat(b).map((q) => q[1]))) }, series: [{ nombre: 'Ahora', color: 5, puntos: a }, { nombre: 'Sin Daphnia', color: 2, guion: true, puntos: b }, { nombre: 'Sin peces', color: 1, guion: true, puntos: c }], puntos: [{ x: p.t, y: r.A, et: `${N(r.A, 3)} µg/L` }] }; },
+    reto(z) {
+      const D = z.ent(5, 60), F = z.de([5, 10, 15, 20]), t = z.ent(1, 3), mu = z.paso(0.2, 1, 0.1);
+      if (t === 1) return { q: `Hay ${D} Daphnia por litro y cada una filtra ${F} mL al día. ¿Qué porcentaje del lago filtran cada día?`, r: (D * F) / 10, un: '%', e: `${D} × ${F} = ${D * F} mL por cada litro: ${N((D * F) / 10)} % al día.` };
+      if (t === 2) return { q: `Las algas crecen a ${N(mu)} día⁻¹ y cada Daphnia filtra ${F} mL al día. ¿Cuántas Daphnia por litro se necesitan para frenarlas?`, r: (mu * 1000) / F, un: 'ind/L', e: `1.000 × ${N(mu)} ÷ ${F} = ${N((mu * 1000) / F)} ind/L.` };
+      const E = z.paso(2000, 20000, 1000), e = z.de([10, 15, 20]); return { q: `El fitoplancton de un lago produce ${N(E, 6)} kcal/m²·año y la eficiencia hacia el zooplancton es de ${e} %. ¿Cuánta energía le llega?`, r: (E * e) / 100, un: 'kcal/m²·año', e: `${N(E, 6)} × ${N(e / 100)} = ${N((E * e) / 100, 6)} kcal/m²·año.` };
+    },
+    conceptos: [
+      ['¿En qué consiste la biomanipulación de un lago?', ['En reducir peces planctívoros para que crezcan las Daphnia', 'En sembrar algas que oxigenen el agua', 'En agregar fósforo para alimentar a los peces', 'En calentar el lago para acelerar la limpieza'], 'Menos planctívoros, más Daphnia, más pastoreo y menos algas.'],
+      ['Casi no hay Daphnia grandes, solo rotíferos y cladóceros pequeños. ¿Qué sugiere?', ['Mucha depredación por peces planctívoros', 'Un lago sin peces', 'Un lago sin algas', 'Agua recién llovida'], 'Los peces escogen las presas grandes, que son las que mejor filtran.'],
+      ['Se pescan casi todos los peces piscívoros de un lago. ¿Qué pasa con las algas?', ['Aumentan, porque suben los planctívoros y baja el zooplancton', 'Disminuyen, porque hay menos peces en total', 'No cambian, porque los piscívoros no comen algas', 'Disminuyen, porque aumenta el zooplancton'], 'Es una cascada trófica: el efecto baja escalón por escalón.'],
+    ],
+    escena: { cam: { az: 0.4, pol: 1.28, dist: 10, y: 1.9, ancho: 6 },
+      crear(T, g) { const o = {}; o.c = T.columna({ w: 5, h: 3.7, d: 2.7, op: 0.72 }); o.al = T.enjambre({ n: 420, r: 0.045, color: '#79CF47', caja: [4.8, 3.6, 2.5], vel: 0.15, emis: 0.35 }); o.z = T.banco(Array.from({ length: 26 }, () => T.daphnia(0.95)), { x: [-2.1, 2.1], y: [0.4, 3.3], z: [-1, 1] }, 0.3); o.p = T.banco(Array.from({ length: 6 }, (_, i) => T.pez(i % 2 ? T.C.pez2 : '#9FC4D8', 0.8, 'sardina')), { x: [-1.9, 1.9], y: [0.6, 3.2], z: [-0.8, 0.8] }, 0.8); o.t = T.rot('', 0.4); T.en(o.t, 0, 4.25, 0); g.add(o.c.g, o.al.obj, o.z.g, o.p.g, o.t); return o; },
+      actualizar(o, r, p) { const T = HIDRO.tres, v = Math.min(1, Math.log10(1 + r.A) / 2.3); o.al.meta(420 * v ** 1.6); o.c.pinta((u) => T.mez(v > 0.6 ? '#1D4316' : '#0C4A60', v > 0.75 ? '#7DB53A' : v > 0.55 ? '#6DBB7C' : '#7AD5E8', 0.2 + 0.8 * u)); o.z.meta(Math.round(Math.min(26, r.q / 2.5 + (r.q > 0.5 ? 1 : 0)))); o.z.S.forEach((s) => s.m.scale.setScalar(0.5 + 0.7 * Math.min(1, p.F / 25))); o.p.meta(Math.round(p.x / 16)); o.t.texto(`clorofila: ${N(r.A, 3)} µg/L`); },
+      animar(o, t, dt) { o.c.ola(t); o.al.mover(dt); o.z.mover(t, dt); o.p.mover(t, dt); } },
+    casos: [{ que: '20 Daphnia/L × 10 mL/día: % del lago al día', calc: () => (20 * 10) / 10, ref: 20, tol: 1e-9, fuente: 'A mano' }],
+  });
+})();

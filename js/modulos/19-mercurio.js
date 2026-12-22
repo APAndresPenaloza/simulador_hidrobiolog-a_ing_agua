@@ -1,0 +1,41 @@
+/* U6. Biomagnificación del mercurio. */
+(function () {
+  const M = HIDRO.motor, { N, frac } = M, LIM = 0.5, PTWI = 1.6, NIV = ['Fitoplancton', 'Zooplancton', 'Sardina, planctívora', 'Bagre, piscívoro'];
+  HIDRO.modulo({
+    id: 'mercurio', grupo: 's3', unidad: 'U6', orden: 19, corto: 'Mercurio en los peces', titulo: 'Biomagnificación del mercurio',
+    idea: 'El metilmercurio casi no se elimina. Cada animal guarda el de todo lo que comió, así que la concentración se multiplica en cada nivel de la red.',
+    controles: [
+      { id: 'C', et: 'Mercurio en el fitoplancton', un: 'mg/kg', min: 0.0005, max: 0.05, log: true, ini: 0.005 }, { id: 'f', et: 'Se multiplica en cada nivel por', un: '', min: 1.5, max: 10, paso: 0.5, ini: 5 }, { id: 'n', et: 'Pez que se come', tipo: 'lista', ini: 3, ops: [[2, 'Sardina, planctívora'], [3, 'Bagre, piscívoro']] },
+      { id: 'g', et: 'Pescado por semana', un: 'g', min: 50, max: 2000, paso: 50, ini: 400 }, { id: 'm', et: 'Peso de la persona', un: 'kg', min: 10, max: 120, paso: 1, ini: 65 },
+    ],
+    escenarios: [['Ciénaga con poca contaminación', { C: 0.001, f: 5, n: 3, g: 400, m: 65 }], ['Cerca de minería de oro', { C: 0.01, f: 5, n: 3, g: 400, m: 65 }], ['Comer sardina', { C: 0.01, f: 5, n: 2, g: 400, m: 65 }], ['Pescador que come a diario', { C: 0.005, f: 5, n: 3, g: 1400, m: 65 }]],
+    calcular(p) { const l = [0, 1, 2, 3].map((k) => p.C * p.f ** k), c = l[p.n], d = (c * p.g) / p.m; return { l, c, d, mx: (PTWI * p.m) / c, v: p.f ** p.n }; },
+    resultados: (r) => [['Mercurio en ese pez', N(r.c, 3), 'mg/kg', { principal: 1 }], ['Dosis por semana', N(r.d, 3), 'µg/kg', { principal: 1, }], ['Veces más que en las algas', N(r.v, 3), ''], ['Pescado para llegar a la ingesta de referencia', N(r.mx, 3), 'g por semana']],
+    revision: (r) => [{ ok: r.c <= LIM, t: r.c <= LIM ? 'El pescado está dentro del límite para la venta.' : 'El pescado supera el límite para la venta.', f: 'Resolución 122 de 2012 (Ministerio de Salud): 0,5 mg/kg en la mayoría de los pescados y 1,0 en algunos, como atún y tiburón' }, { ok: r.d <= PTWI, t: r.d <= PTWI ? 'La dosis semanal no pasa la ingesta de referencia.' : 'La dosis semanal pasa la ingesta de referencia.', f: 'FAO/OMS (JECFA): 1,6 µg de metilmercurio por kg de peso a la semana. Aquí se toma todo el mercurio del pez como metilmercurio; no reemplaza un análisis ni una consulta médica' }],
+    viendo: (r, p) => `Los puntos rojos son mercurio: se aprietan más en cada nivel. El bagre tiene ${N(p.f ** 3, 3)} veces la concentración del fitoplancton, ${N(r.l[3], 3)} mg/kg.`,
+    ojo: 'Bioacumulación y biomagnificación no son lo mismo. La primera ocurre en un animal a lo largo de su vida; la segunda, de un nivel de la red al siguiente.',
+    modelo: (r, p) => [{ t: 'Concentración en el nivel k', f: '<i>C</i><sub>k</sub> = <i>C</i>₀·<i>f</i><sup> <i>k</i></sup>', s: `${N(p.C)} × ${N(p.f)}<sup>${p.n}</sup> = <b>${N(r.c)} mg/kg</b>` }, { t: 'Dosis semanal', f: `<i>d</i> = ${frac('<i>C</i>·<i>g</i>', 'peso')}`, s: `${N(r.c)} µg/g × ${N(p.g)} g ÷ ${N(p.m)} kg = <b>${N(r.d)} µg/kg</b> por semana` }, { t: 'Cantidad para llegar a la referencia', f: `<i>g</i> = ${frac('1,6 × peso', '<i>C</i>')}`, s: `1,6 × ${N(p.m)} ÷ ${N(r.c)} = <b>${N(r.mx)} g</b>` }],
+    grafica: (r) => ({ tipo: 'barras', titulo: r.l[3] > LIM ? 'El pez que está más arriba supera el límite' : 'La concentración sube en cada nivel', cats: ['Fitoplancton', 'Zooplancton', 'Sardina', 'Bagre'], ejeY: { et: 'Mercurio', un: 'mg/kg', min: 0, max: Math.max(0.6, r.l[3] * 1.15) }, series: [{ nombre: 'Mercurio', color: 2, valores: r.l }], refs: [{ y: LIM, izq: true, et: 'límite, 0,5 mg/kg' }] }),
+    reto(z) {
+      const C = z.paso(0.001, 0.02, 0.001), f = z.de([3, 4, 5, 8]), k = z.ent(2, 3), t = z.ent(1, 3), c = C * f ** k;
+      if (t === 1) return { q: `El fitoplancton tiene ${N(C)} mg/kg de mercurio y la concentración se multiplica por ${f} en cada nivel. ¿Cuánto tiene un pez ${k} niveles más arriba?`, r: c, un: 'mg/kg', e: `${N(C)} × ${f}${'⁰¹²³'[k]} = ${N(c)} mg/kg.` };
+      if (t === 2) { const g = z.paso(200, 1000, 100), m = z.ent(45, 80), h = z.paso(0.1, 0.8, 0.1); return { q: `Una persona de ${m} kg come ${N(g)} g a la semana de un pescado con ${N(h)} mg/kg de mercurio. ¿Cuál es su dosis en µg por kg de peso a la semana?`, r: (h * g) / m, un: 'µg/kg', e: `${N(h)} µg/g × ${N(g)} g ÷ ${m} kg = ${N((h * g) / m)} µg/kg.` }; }
+      return { q: `En una ciénaga el agua tiene 0,00001 mg/L de un contaminante y un pez, ${N(c, 3)} mg/kg. ¿Cuál es el factor de bioconcentración del pez, en L/kg?`, r: Number(c.toPrecision(3)) / 1e-5, un: 'L/kg', tol: 0.03, e: `${N(c, 3)} ÷ 0,00001 = ${N(Number(c.toPrecision(3)) / 1e-5, 4)} L/kg.` };
+    },
+    conceptos: [
+      ['¿Qué es la biomagnificación?', ['El aumento de un contaminante al subir de nivel trófico', 'El crecimiento rápido de los peces por exceso de nutrientes', 'La degradación de un contaminante por las bacterias', 'El aumento del tamaño de los peces contaminados'], 'Pasa con sustancias que casi no se eliminan, como el metilmercurio.'],
+      ['¿Qué pez de la misma ciénaga suele tener más mercurio?', ['Un bagre grande que come peces', 'Un bocachico que come detritos', 'Una sardina que come plancton', 'Un alevino recién nacido'], 'Está más arriba en la red y ha vivido más años acumulando.'],
+      ['¿De dónde viene buena parte del mercurio de ríos colombianos como el Nechí o el San Jorge?', ['De la minería de oro', 'De la fotosíntesis de las algas', 'De la sal del mar', 'De los fertilizantes con fósforo'], 'Se usa para separar el oro; en el sedimento, las bacterias lo convierten en metilmercurio.'],
+    ],
+    escena: { cam: { az: 0.12, pol: 1.3, dist: 10.4, y: 1.7, ancho: 7.2 },
+      crear(T, g) {
+        const o = {}; o.c = T.columna({ w: 7, h: 3.4, d: 2.2, op: 0.6, piso: T.C.lodo }); g.add(o.c.g); const al = T.grupo(); for (let i = 0; i < 16; i++) { const d = i % 2 ? T.diatomea(1, 1.3) : T.esfera(0.12, T.C.alga, { emis: 0.2 }); d.position.set(0.6 * Math.sin(i * 2.4) * Math.sqrt(i / 16), 0.75 * Math.cos(i * 2.4) * Math.sqrt(i / 16), 0.3 * Math.sin(i)); al.add(d); } const zo = T.grupo(...[[0, 0.45], [-0.25, -0.1], [0.3, -0.45]].map(([x, y]) => T.en(T.daphnia(1.25), x, y, 0))), sa = T.pez('#B8DCEB', 1.45, 'sardina'), ba = T.pez('#A98B62', 2.5, 'bagre'); o.a = [al, zo, sa, ba]; const X = [-2.85, -1.65, -0.1, 2.05]; o.a.forEach((m, i) => { T.en(m, X[i], 1.75, 0); g.add(m); });
+        // puntos de mercurio dentro de la silueta de cada organismo
+        o.h = [[0.6, 0.72], [0.42, 0.68], [0.55, 0.1], [0.95, 0.2]].map(([a, b], i) => { const n = 260, q = new THREE.InstancedMesh(new THREE.SphereGeometry(0.03, 8, 6), T.mat('#E3241C', { emis: 0.7 }), n), M4 = new THREE.Matrix4(); for (let k = 0; k < n; k++) { const w = k * 2.39996, s = Math.sqrt(((k * 67) % n) / n); q.setMatrixAt(k, M4.makeTranslation(a * s * Math.cos(w), b * s * Math.sin(w), (i === 3 ? 0.27 : i === 2 ? 0.13 : 0.16) * Math.sqrt(1 - s * s * 0.9))); } q.frustumCulled = false; o.a[i].parent.add(q); q.position.set(X[i] + (i === 3 ? 0.15 : 0), 1.75, 0); return q; });
+        for (let i = 0; i < 3; i++) g.add(T.flecha([[-2.35, 0.55, 0.6], [-1.15, 0.55, 0.6], [0.75, 0.55, 0.6]][i], [[-1.95, 0.55, 0.6], [-0.75, 0.55, 0.6], [1.15, 0.55, 0.6]][i], '#FFFFFF', 0.035)); o.t = X.map((x, i) => { const t = T.rot('', 0.29); T.en(t, x, i === 3 ? 2.85 : 2.95, 0.6); g.add(t); return t; }); o.X = X; return o;
+      },
+      actualizar(o, r) { const T = HIDRO.tres; o.c.pinta((u) => T.mez('#0B4048', '#6BC0BC', u)); o.h.forEach((q, i) => { q.count = Math.max(r.l[i] > 0.0005 ? 1 : 0, Math.min(260, Math.round(3 * (r.l[i] / 0.005) ** 0.75))); o.t[i].texto(`${N(r.l[i], 2)}`); }); },
+      animar(o, t) { o.c.ola(t); o.a.forEach((m, i) => { const y = 1.75 + 0.07 * Math.sin(t * 0.9 + i); m.position.y = y; o.h[i].position.y = y; if (m.cola) m.cola.rotation.y = 0.4 * Math.sin(t * 4 + i); }); } },
+    casos: [{ que: '0,005 mg/kg por 5 en tres niveles', calc: () => 0.005 * 5 ** 3, ref: 0.625, tol: 1e-12, fuente: 'A mano' }, { que: '0,5 mg/kg, 70 kg: gramos por semana hasta la referencia', calc: () => (PTWI * 70) / 0.5, ref: 224, tol: 1e-9, fuente: 'A mano: 112 µg ÷ 0,5 µg/g' }],
+  });
+})();

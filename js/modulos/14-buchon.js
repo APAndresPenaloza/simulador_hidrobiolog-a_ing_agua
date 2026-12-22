@@ -1,0 +1,40 @@
+/* U4. Invasión y control del buchón de agua. */
+(function () {
+  const M = HIDRO.motor, { N, frac } = M;
+  HIDRO.modulo({
+    id: 'buchon', grupo: 's2', unidad: 'U4', orden: 14, corto: 'Buchón de agua', titulo: 'Invasión del buchón de agua',
+    idea: 'El buchón duplica su área en días. Sacar un poco cada día solo sirve si se saca más de lo que crece; si no, es trabajo perdido.',
+    controles: [
+      { id: 'A', et: 'Área cubierta al comenzar', un: 'ha', min: 0.1, max: 50, log: true, ini: 1 }, { id: 'td', et: 'Tiempo en duplicarse', un: 'días', min: 5, max: 60, paso: 1, ini: 12, ayuda: 'Más corto con calor y muchos nutrientes.' }, { id: 'K', et: 'Área del embalse', un: 'ha', min: 5, max: 200, paso: 1, ini: 40 },
+      { id: 'c', et: 'Área que se retira', un: 'ha/día', min: 0, max: 3, paso: 0.02, ini: 0 }, { id: 't', et: 'Días', un: 'días', min: 0, max: 180, paso: 1, ini: 60 },
+    ],
+    escenarios: [['Sin control', { A: 1, td: 12, K: 40, c: 0, t: 60 }], ['Retiro insuficiente', { A: 5, td: 12, K: 40, c: 0.2, t: 60 }], ['Retiro suficiente', { A: 5, td: 12, K: 40, c: 0.4, t: 60 }], ['Menos nutrientes', { A: 5, td: 40, K: 40, c: 0.2, t: 60 }]],
+    calcular(p) { if (p.A > p.K) throw new Error('El buchón no puede cubrir más área que la del embalse.'); const r = Math.LN2 / p.td, l = M.buchon(p.A, r, p.K, p.c, 180), A = l[p.t][1], hoy = r * p.A * (1 - p.A / p.K), cero = l.find((q) => q[1] <= 0); return { r, l, A, pc: (100 * A) / p.K, hoy, mx: (r * p.K) / 4, cero: cero ? cero[0] : null }; },
+    resultados: (r, p) => [[`Área a los ${N(p.t)} días`, N(r.A, 3), 'ha', { principal: 1 }], ['Espejo de agua cubierto', N(r.pc, 3), '%', { principal: 1 }], ['Crece el primer día', N(r.hoy, 3), 'ha/día'], ['Lo más que llega a crecer', N(r.mx, 3), 'ha/día', { nota: 'con la mitad del embalse cubierta' }], ['Se elimina en', r.cero === null ? 'no se elimina' : N(r.cero), r.cero === null ? '' : 'días']],
+    revision: (r, p) => [{ ok: p.c > r.hoy, t: p.c > r.hoy ? 'Se retira más de lo que crece: el área baja.' : 'Se retira menos de lo que crece: el área sigue subiendo.' }, { ok: r.pc < 30, t: r.pc < 30 ? 'Queda bastante espejo de agua libre.' : 'La cobertura es alta: entra poca luz, baja el oxígeno y se tapan bocatomas.', f: 'El 30 % se usa aquí como señal de alerta; no es una norma' }],
+    viendo: (r, p) => (r.A <= 0 ? 'El retiro ganó: el espejo de agua quedó libre. Sin bajar los nutrientes, puede volver.' : `El buchón cubre ${N(r.pc, 3)} % del embalse.${r.pc > 60 ? ' Debajo casi no hay luz ni oxígeno, y los peces se amontonan en los claros.' : ''}`),
+    ojo: 'Duplicarse cada 12 días engaña al principio. Un embalse cubierto a la mitad parece tener tiempo, pero en pocas semanas se llena: hay que actuar cuando la mancha es pequeña.',
+    modelo: (r, p) => [{ t: 'Tasa de crecimiento', f: `<i>r</i> = ${frac('ln 2', '<i>t</i><sub>d</sub>')}`, s: `0,693 ÷ ${N(p.td)} = ${N(r.r)} día⁻¹` }, { t: 'Balance del área', f: `${frac('<i>dA</i>', '<i>dt</i>')} = <i>rA</i>${frac('<i>K</i> − <i>A</i>', '<i>K</i>')} − retiro`, s: `Primer día: ${N(r.r)} × ${N(p.A)} × ${N(1 - p.A / p.K)} − ${N(p.c)} = <b>${N(r.hoy - p.c, 3)} ha/día</b>` }, { t: 'Mientras cubre poco y sin retiro', f: '<i>A</i> = <i>A</i>₀·2<sup><i>t</i>/<i>t</i><sub>d</sub></sup>', s: `${N(p.A)} × 2<sup>${N(p.t)}/${N(p.td)}</sup> = ${N(p.A * 2 ** (p.t / p.td), 3)} ha si no hubiera límite de espacio` }],
+    grafica: (r, p) => ({ titulo: p.c > r.hoy ? 'El retiro le gana al buchón' : 'El buchón avanza', ejeX: { et: 'Tiempo', un: 'días', min: 0, max: 180 }, ejeY: { et: 'Área cubierta', un: 'ha', min: 0, max: p.K * 1.08 }, series: [{ nombre: 'Con este retiro', color: 5, area: true, puntos: r.l }, ...(p.c ? [{ nombre: 'Sin retiro', color: 2, guion: true, puntos: M.muestra((t) => M.logistica(p.A, r.r, p.K, t), 0, 180) }] : [])], refs: [{ y: p.K, et: 'todo el embalse', izq: true }], puntos: [{ x: p.t, y: r.A, et: `${N(r.A, 3)} ha` }] }),
+    reto(z) {
+      const A = z.paso(0.2, 3, 0.2), td = z.de([6, 10, 12, 15]), k = z.ent(2, 5);
+      if (z.ent(1, 2) === 1) return { q: `El buchón cubre ${N(A)} ha y se duplica cada ${td} días. Sin control y con espacio de sobra, ¿cuántas hectáreas cubre en ${td * k} días?`, r: A * 2 ** k, un: 'ha', e: `Se duplica ${k} veces: ${N(A)} × 2${'⁰¹²³⁴⁵'[k]} = ${N(A * 2 ** k)} ha.` };
+      return { q: `Un embalse tiene ${N(A * 4)} ha de buchón que se duplica cada ${td} días. ¿Cuántas hectáreas por día hay que retirar para que no aumente? Usa r = 0,693 ÷ t<sub>d</sub> y espacio de sobra.`, r: (Math.LN2 / td) * A * 4, un: 'ha/día', e: `r = 0,693 ÷ ${td} = ${N(Math.LN2 / td)} día⁻¹; ${N(Math.LN2 / td)} × ${N(A * 4)} = ${N((Math.LN2 / td) * A * 4)} ha/día.` };
+    },
+    conceptos: [
+      ['¿Qué ataca la causa de una invasión de buchón?', ['Reducir los nutrientes que llegan al embalse', 'Retirar el buchón una sola vez', 'Sembrar más plantas flotantes', 'Subir el nivel del agua'], 'El retiro alivia, pero con nitrógeno y fósforo de sobra el buchón regresa.'],
+      ['¿Por qué baja el oxígeno debajo de un tapete de buchón?', ['Tapa la luz y el contacto con el aire, y aporta materia que se descompone', 'Absorbe el oxígeno del agua para hacer fotosíntesis', 'Calienta el fondo hasta hacerlo hervir', 'Aumenta la corriente y expulsa los gases'], 'Las algas de abajo no pueden hacer fotosíntesis y las bacterias siguen respirando.'],
+      ['¿Qué tipo de macrófita es el buchón (Eichhornia crassipes)?', ['Flotante libre', 'Emergente', 'Sumergida', 'Flotante enraizada'], 'Flota gracias a sus tallos inflados y sus raíces cuelgan en el agua.'],
+    ],
+    escena: { cam: { az: 0.45, pol: 1.0, dist: 10.4, y: 1.1, ancho: 6.8 },
+      crear(T, g) {
+        const o = {}; o.c = T.columna({ w: 6, h: 2, d: 4, op: 0.75, piso: T.C.lodo }); g.add(o.c.g); const cel = []; for (let i = 0; i < 16; i++) for (let j = 0; j < 11; j++) cel.push([-2.8 + i * 0.373 + (j % 2) * 0.12, -1.8 + j * 0.36, Math.hypot(i * 0.373, j * 0.36) + 0.5 * Math.sin(i * 7.1 + j * 3.7)]); cel.sort((a, b) => a[2] - b[2]); o.b = cel; // una sola malla por parte: cientos de plantas sin frenar la página
+        const base = T.buchon(1), fl = T.buchon(1, true).children.slice(-5), M4 = new THREE.Matrix4(); base.updateMatrixWorld(true); o.ins = base.children.map((m) => { const q = new THREE.InstancedMesh(m.geometry, m.material, cel.length); m.updateMatrix(); cel.forEach(([x, z], i) => q.setMatrixAt(i, M4.makeRotationY(i * 1.3).setPosition(x, 2.02, z).scale(new THREE.Vector3(1.15, 1.15, 1.15)).multiply(m.matrix))); q.frustumCulled = false; g.add(q); return q; });
+        fl.forEach((m) => { const n = Math.ceil(cel.length / 6), q = new THREE.InstancedMesh(m.geometry, m.material, n); m.updateMatrix(); for (let i = 0; i < n; i++) q.setMatrixAt(i, M4.makeRotationY(i * 6 * 1.3).setPosition(cel[i * 6][0], 2.02, cel[i * 6][1]).scale(new THREE.Vector3(1.15, 1.15, 1.15)).multiply(m.matrix)); q.frustumCulled = false; q.flor = true; g.add(q); o.ins.push(q); });
+        o.p = T.banco([0, 1, 2, 3, 4].map((i) => T.pez(i % 2 ? T.C.pez : T.C.pez2, 0.7)), { x: [-2.5, 2.5], y: [0.3, 1.6], z: [-1.5, 1.5] }, 0.45); o.bo = T.en(T.bote(0.9), 2.2, 2.3, 1.3); o.t = T.rot('', 0.42); T.en(o.t, 0, 3.4, 0); g.add(o.p.g, o.bo, o.t); return o;
+      },
+      actualizar(o, r, p) { const T = HIDRO.tres, u = r.pc / 100, n = r.A > 0 ? Math.max(1, Math.round(u * o.b.length)) : 0; o.ins.forEach((q) => { q.count = q.flor ? Math.ceil(n / 6) : n; }); o.c.pinta((v) => T.mez('#0B3A3C', '#6CC5CE', (1 - 0.8 * u) * (0.3 + 0.7 * v))); o.bo.visible = p.c > 0; o.p.caja.x = [Math.min(1.2, -2.5 + 4 * u), 2.6]; o.p.caja.y = u > 0.7 ? [1.35, 1.75] : [0.3, 1.6]; o.p.vel = u > 0.7 ? 0.15 : 0.45; o.t.texto(`${N(r.A, 3)} ha, ${N(r.pc, 3)} %`); },
+      animar(o, t, dt) { o.c.ola(t, 0.015); o.p.mover(t, dt); o.bo.rotation.z = 0.05 * Math.sin(t); } },
+    casos: [{ que: '1 ha que se duplica cada 10 días, 30 días, espacio enorme: ha', calc: () => M.buchon(1, Math.LN2 / 10, 1e9, 0, 30)[30][1], ref: 8, tol: 1e-4, fuente: 'A mano: 2³' }],
+  });
+})();

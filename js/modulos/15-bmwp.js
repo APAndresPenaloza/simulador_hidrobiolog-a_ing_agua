@@ -1,7 +1,7 @@
 /* U5. Macroinvertebrados: BMWP/Col, ASPT, EPT y densidad con red Surber. */
 (function () {
   const M = HIDRO.motor, { N, frac } = M, F = M.FAM, leer = (f) => F.map((_, i) => Math.max(0, Math.min(999, Math.round(Number(String(f).split('.')[i]) || 0)))), pone = (o) => F.map((x) => o[x[0]] || 0).join('.');
-  const LIM = pone({ Perlidae: 12, Leptophlebiidae: 38, Philopotamidae: 9, Leptoceridae: 14, Simuliidae: 21, Baetidae: 45, Hydropsychidae: 26, Elmidae: 33, Libellulidae: 4, Planorbiidae: 3, Chironomidae: 11 });
+  const LIM = pone({ Perlidae: 12, Psephenidae: 8, Gomphidae: 3, Hydrobiosidae: 6, Leptophlebiidae: 38, Philopotamidae: 9, Leptoceridae: 14, Simuliidae: 21, Baetidae: 45, Hydropsychidae: 26, Elmidae: 33, Libellulidae: 4, Planorbiidae: 3, Chironomidae: 11 });
   HIDRO.modulo({
     id: 'bmwp', grupo: 's3', unidad: 'U5', orden: 15, corto: 'Índice BMWP/Col', titulo: 'Calidad del agua con macroinvertebrados',
     idea: 'Los animales del fondo cuentan la historia del río. Cada familia tiene un puntaje de 1 a 10 según lo limpia que necesita el agua; se suman las que aparecen.',

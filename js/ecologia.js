@@ -51,7 +51,7 @@
   // ------------------------------------------------------------ Bentos
   /** Familias con su puntaje BMWP/Col (Roldán, 2003). e: pertenece a Ephemeroptera, Plecoptera o Trichoptera. */
   M.FAM = [
-    ['Perlidae', 'mosca de piedra', 10, 'plec', 1], ['Leptophlebiidae', 'efímera', 9, 'efim', 1], ['Philopotamidae', 'tricóptero', 9, 'tric', 1], ['Leptoceridae', 'tricóptero con estuche', 8, 'estu', 1], ['Simuliidae', 'larva de jején', 8, 'simu', 0], ['Baetidae', 'efímera', 7, 'efim', 1], ['Hydropsychidae', 'tricóptero', 7, 'tric', 1],
+    ['Perlidae', 'mosca de piedra', 10, 'plec', 1], ['Psephenidae', 'moneda de agua', 10, 'pseu', 0], ['Gomphidae', 'libélula', 10, 'libe', 0], ['Hydrobiosidae', 'tricóptero', 9, 'tric', 1], ['Leptophlebiidae', 'efímera', 9, 'efim', 1], ['Philopotamidae', 'tricóptero', 9, 'tric', 1], ['Leptoceridae', 'tricóptero con estuche', 8, 'estu', 1], ['Simuliidae', 'larva de jején', 8, 'simu', 0], ['Baetidae', 'efímera', 7, 'efim', 1], ['Hydropsychidae', 'tricóptero', 7, 'tric', 1],
     ['Elmidae', 'escarabajo', 6, 'esca', 0], ['Libellulidae', 'libélula', 6, 'libe', 0], ['Planorbiidae', 'caracol', 5, 'cara', 0], ['Glossiphoniidae', 'sanguijuela', 3, 'sang', 0], ['Physidae', 'caracol', 3, 'cara', 0], ['Chironomidae', 'quironómido rojo', 2, 'quir', 0], ['Tubificidae', 'lombriz de lodo', 1, 'tubi', 0],
   ];
   M.claseBMWP = (v) => (v > 100 ? ['Buena', 'I', 'aguas limpias'] : v > 60 ? ['Aceptable', 'II', 'aguas ligeramente contaminadas'] : v > 35 ? ['Dudosa', 'III', 'aguas moderadamente contaminadas'] : v > 15 ? ['Crítica', 'IV', 'aguas muy contaminadas'] : ['Muy crítica', 'V', 'aguas fuertemente contaminadas']);

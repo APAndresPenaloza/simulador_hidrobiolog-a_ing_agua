@@ -9,11 +9,14 @@
   HIDRO.modulo = (m) => { if (m.reto && m.conceptos) { m.calculo = m.reto; m.reto = (z) => (z.ent(1, 10) <= 4 ? HIDRO.concepto(m, z) : m.calculo(z)); } HIDRO.MODULOS = HIDRO.MODULOS.filter((x) => x.id !== m.id).concat([m]); (m.casos || []).forEach((c) => HIDRO.CASOS.push({ grupo: 'modulo', ...c })); };
   if (typeof document === 'undefined') return; // en node solo se registran los módulos
   const $ = (id) => document.getElementById(id), CLAVE = 'hidro-lab-1' + location.pathname.replace(/index\.html$/, ''); // aparte por página: dos laboratorios en el mismo sitio no se mezclan
-  const GRUPOS = [['s1', 'Seguimiento 1'], ['s2', 'Seguimiento 2'], ['s3', 'Seguimiento 3']];
+  const GRUPOS = [['s0', 'Desde cero'], ['s1', 'Seguimiento 1'], ['s2', 'Seguimiento 2'], ['s3', 'Seguimiento 3']];
   const embebido = (() => { try { return G.self !== G.top; } catch (e) { return true; } })();
   let M = null, p = {}, r = null, hay3d = false, pend = 0, guardado = {}, spec = [], retoAct = null;
   try { guardado = JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { /* sin almacenamiento */ }
   const guardar = () => { guardado.id = M ? M.id : guardado.id; guardado.p = { ...guardado.p, ...(M ? { [M.id]: p } : {}) }; try { localStorage.setItem(CLAVE, JSON.stringify(guardado)); } catch (e) { /* sin almacenamiento */ } };
+  // Nivel: en «basico» se ven la explicación sencilla, los pasos, las palabras clave y solo las perillas principales.
+  const basico = () => guardado.nivel !== 'completo', B = () => (basico() && HIDRO.BASICO[M.id]) || null, visibles = () => M.controles.filter((c) => (!c.si || c.si(p)) && (!B() || !B().ver || B().ver.includes(c.id)));
+  function nivel(v) { guardado.nivel = v; guardar(); if (M) mostrar(M, p); }
   const ini = (m) => Object.fromEntries(m.controles.map((c) => [c.id, c.ini]));
   const limpio = (m, q) => { const o = ini(m); for (const c of m.controles) if (q && q[c.id] !== undefined) { const v = q[c.id]; if (c.tipo === 'lista') { if (c.ops.some((x) => String(x[0]) === String(v))) o[c.id] = c.ops.find((x) => String(x[0]) === String(v))[0]; } else if (c.tipo === 'texto') o[c.id] = String(v).slice(0, 200); else if (c.tipo === 'si') o[c.id] = v === true || v === 'true' || v === '1'; else { const n = Number(v); if (isFinite(n)) o[c.id] = Math.min(c.max, Math.max(c.min, n)); } } for (const k in q || {}) if (!(k in o) && m.extra && k in m.extra) o[k] = q[k]; return { ...(m.extra || {}), ...o }; };
 
@@ -22,8 +25,8 @@
     const P = HIDRO.PROYECTO || {}; HIDRO.MODULOS.sort((a, b) => a.orden - b.orden);
     document.title = P.titulo; $('marca').textContent = $('marca-movil').textContent = P.titulo; $('curso').textContent = [P.curso, P.institucion].filter(Boolean).join(', ');
     const grupos = GRUPOS.map(([g, t]) => [t, HIDRO.MODULOS.filter((m) => m.grupo === g)]).filter((x) => x[1].length);
-    $('lista').innerHTML = grupos.map(([t, ms]) => `<h2>${t}</h2><ul>${ms.map((m) => `<li><a href="#${m.id}" data-id="${m.id}"><span>${m.unidad || ''}</span>${rico(m.corto)}</a></li>`).join('')}</ul>`).join('') + '<ul class="extra"><li><a href="#simulacro" data-id="simulacro"><span></span>Simulacro de examen</a></li><li><a href="#verificacion" data-id="verificacion"><span></span>Verificación</a></li></ul>';
-    $('elegir').innerHTML = grupos.map(([t, ms]) => `<optgroup label="${t}">${ms.map((m) => `<option value="${m.id}">${m.unidad ? m.unidad + '. ' : ''}${esc(F.plano(m.corto))}</option>`).join('')}</optgroup>`).join('') + '<option value="simulacro">Simulacro de examen</option><option value="verificacion">Verificación del motor</option>';
+    $('lista').innerHTML = grupos.map(([t, ms]) => `<h2>${t}</h2><ul>${ms.map((m) => `<li><a href="#${m.id}" data-id="${m.id}"><span>${m.grupo === 's0' ? '' : m.unidad}</span>${rico(m.corto)}</a></li>`).join('')}</ul>`).join('') + '<ul class="extra"><li><a href="#simulacro" data-id="simulacro"><span></span>Simulacro de examen</a></li><li><a href="#verificacion" data-id="verificacion"><span></span>Verificación</a></li></ul>';
+    $('elegir').innerHTML = grupos.map(([t, ms]) => `<optgroup label="${t}">${ms.map((m) => `<option value="${m.id}">${m.grupo === 's0' ? '' : m.unidad + '. '}${esc(F.plano(m.corto))}</option>`).join('')}</optgroup>`).join('') + '<option value="simulacro">Simulacro de examen</option><option value="verificacion">Verificación del motor</option>';
     $('elegir').onchange = (e) => { location.hash = e.target.value; };
     $('saltar').onclick = (e) => { e.preventDefault(); $('ficha').focus(); };
     hay3d = HIDRO.tres.iniciar($('escena')); $('sin3d').hidden = hay3d;
@@ -41,8 +44,11 @@
   const otra = (id) => { marcar(id); ['modulo', 'verificacion', 'simulacro'].forEach((x) => { $(x).hidden = x !== id; }); G.scrollTo(0, 0); };
   function mostrar(m, q) {
     const otro = M !== m; M = m; p = limpio(m, q || (guardado.p || {})[m.id]); marcar(m.id); $('verificacion').hidden = $('simulacro').hidden = true; $('modulo').hidden = false; document.body.classList.toggle('sin-escena', !hay3d || !m.escena);
-    $('unidad').textContent = m.unidad ? `Unidad ${m.unidad.replace('U', '')}` : ''; $('titulo').innerHTML = rico(m.titulo); $('idea').innerHTML = rico(m.idea);
-    $('casos').innerHTML = (m.escenarios || []).map(([n], i) => `<button type="button" data-caso="${i}">${rico(n)}</button>`).join('');
+    $('unidad').textContent = m.grupo === 's0' ? 'Desde cero' : `Unidad ${m.unidad.replace('U', '')}`; $('titulo').innerHTML = rico(m.titulo);
+    const b = B(); document.body.classList.toggle('basico', basico()); document.querySelector(`#nivel [value="${basico() ? 'basico' : 'completo'}"]`).checked = true; $('idea').innerHTML = rico((b && b.exp) || m.idea);
+    $('pasos').innerHTML = b && b.pasos ? `<h2>Prueba esto</h2><ol class="pasos-b">${b.pasos.map((x, i) => `<li><button type="button" data-paso="${i}">${rico(x[0])}</button><p>${rico(x[2])}</p></li>`).join('')}</ol>` : '';
+    $('palabras').innerHTML = b && b.pal ? `<h2>Palabras clave</h2><dl>${b.pal.map(([x, y]) => `<div><dt>${rico(x)}</dt><dd>${rico(y)}</dd></div>`).join('')}</dl>` : '';
+    $('casos').hidden = !!(b && b.pasos); $('casos').innerHTML = (m.escenarios || []).map(([n], i) => `<button type="button" data-caso="${i}">${rico(n)}</button>`).join('');
     $('ojo').innerHTML = m.ojo ? `<h2>Error común</h2><p>${rico(m.ojo)}</p>` : ''; retoAct = null; $('reto').innerHTML = '';
     pintarControles(); calcular(true); if (m.reto) nuevoReto();
     if (otro) { G.scrollTo(0, 0); $('ficha').scrollTop = 0; }
@@ -52,7 +58,7 @@
   const aPos = (c, v) => (c.log ? (Math.log(v / c.min) / Math.log(c.max / c.min)) * 1000 : v), dePos = (c, v) => (c.log ? Number((c.min * (c.max / c.min) ** (v / 1000)).toPrecision(3)) : v);
   const dec = (c) => (c.log ? null : Math.max(0, (String(c.paso || 1).split('.')[1] || '').length)), ver = (c, v) => (c.log ? util(v) : num(v, dec(c)));
   function pintarControles() {
-    $('controles').innerHTML = M.controles.filter((c) => !c.si || c.si(p)).map((c) => {
+    $('controles').innerHTML = visibles().map((c) => {
       const id = 'c-' + c.id, et = `<label for="${id}">${rico(c.et)}</label>`, ay = c.ayuda ? `<small>${rico(c.ayuda)}</small>` : '';
       if (c.tipo === 'lista') return `<div class="ctl">${et}<select id="${id}" data-c="${c.id}">${c.ops.map(([v, t]) => `<option value="${esc(v)}"${v === p[c.id] ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>${ay}</div>`;
       if (c.tipo === 'texto') return `<div class="ctl">${et}<input type="text" id="${id}" data-c="${c.id}" value="${esc(p[c.id])}" spellcheck="false" autocapitalize="off">${ay}</div>`;
@@ -76,6 +82,8 @@
     });
     const reflejarUno = (id) => { const n = document.querySelector(`[data-n="${id}"]`); n.value = ver(ctl(id), p[id]); };
     $('casos').onclick = (e) => { const b = e.target.closest('[data-caso]'); if (!b) return; p = limpio(M, { ...ini(M), ...M.escenarios[b.dataset.caso][1] }); pintarControles(); calcular(true); };
+    $('nivel').onchange = (e) => nivel(e.target.value);
+    $('pasos').onclick = (e) => { const b = e.target.closest('[data-paso]'); if (!b) return; p = limpio(M, { ...ini(M), ...HIDRO.BASICO[M.id].pasos[b.dataset.paso][1] }); pintarControles(); calcular(true); document.querySelectorAll('[data-paso]').forEach((x) => x.classList.toggle('ya', x === b)); if (G.innerWidth < 900) $('vista').scrollIntoView({ block: 'start' }); };
     $('panel').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (!b || !M.panel) return; const k = b.dataset.p, v = b.dataset.v, n = M.panel.al(k, v, p, r); if (n) Object.assign(p, n); calcular(); const x = document.querySelector(`#panel [data-p="${k}"][data-v="${v}"]`); if (x) x.focus(); });
     $('panel').addEventListener('change', (e) => { const i = e.target.closest('input[data-p], select[data-p]'); if (!i || !M.panel) return; const k = i.dataset.p, n = M.panel.al(k, i.value, p, r); if (n) Object.assign(p, n); calcular(); });
     $('acciones').onclick = (e) => { const b = e.target.closest('button'); if (b) ({ copiar, enlace, csv, imprimir: () => G.print(), reiniciar: () => { p = limpio(M, null); pintarControles(); calcular(true); } }[b.dataset.a])(); };
@@ -89,13 +97,13 @@
   function calcular(nuevo) {
     try { r = M.calcular(p); $('error').hidden = true; } catch (e) { $('error').textContent = e.message; $('error').hidden = false; if (!r || nuevo) { r = null; } return; }
     reflejar(); $('panel').innerHTML = M.panel ? M.panel.html(r, p) : '';
-    const rs = M.resultados(r, p), pr = rs.filter((x) => (x[3] || {}).principal), ot = rs.filter((x) => !(x[3] || {}).principal);
+    const rs = M.resultados(r, p).filter((x, i, l) => !B() || !B().pasos || (x[3] || {}).principal), pr = rs.filter((x) => (x[3] || {}).principal), ot = rs.filter((x) => !(x[3] || {}).principal);
     $('resultados').innerHTML = `<h2>Resultados</h2>` + (pr.length ? `<div class="lecturas">${pr.map(([e, v, u, o]) => `<p><span>${rico(e)}</span><b>${valor(v, o)}</b> ${rico(u || '')}</p>`).join('')}</div>` : '') + (ot.length ? `<dl>${ot.map(([e, v, u, o]) => `<div><dt>${rico(e)}${o && o.nota ? `<small>${rico(o.nota)}</small>` : ''}</dt><dd>${valor(v, o)} <span>${rico(u || '')}</span></dd></div>`).join('')}</dl>` : '');
     const rv = M.revision ? M.revision(r, p) : [];
     $('revision').innerHTML = rv.length ? `<h2>Revisión</h2><ul class="rev">${rv.map((x) => `<li class="${x.ok === null ? 'nd' : x.ok ? 'ok' : 'mal'}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${x.ok === null ? 'M5 10h10' : x.ok ? 'M4 10.5l4 4 8-9' : 'M5 5l10 10M15 5L5 15'}"/></svg><span><b class="oculto">${x.ok === null ? 'Dato' : x.ok ? 'Cumple' : 'No cumple'}: </b>${rico(x.t)}${x.f ? `<small>${rico(x.f)}</small>` : ''}</span></li>`).join('')}</ul>` : '';
     $('viendo').innerHTML = rico(M.viendo(r, p));
-    $('modelo').innerHTML = `<h2>Procedimiento</h2>` + M.modelo(r, p).map((x) => `<div class="ec"><h3>${rico(x.t)}</h3><div class="gen">${flecha(rico(x.f))}</div>${x.s ? `<div class="sus">${flecha(rico(x.s))}</div>` : ''}</div>`).join('');
-    const g = M.grafica ? [].concat(M.grafica(r, p)).filter(Boolean) : []; spec = g;
+    const ab = $('modelo').querySelector('details[open]'); $('modelo').innerHTML = (basico() ? `<details${ab ? ' open' : ''}><summary>Ver la cuenta paso a paso</summary>` : `<h2>Procedimiento</h2>`) + M.modelo(r, p).map((x) => `<div class="ec"><h3>${rico(x.t)}</h3><div class="gen">${flecha(rico(x.f))}</div>${x.s ? `<div class="sus">${flecha(rico(x.s))}</div>` : ''}</div>`).join('') + (basico() ? '</details>' : '');
+    const g = (M.grafica ? [].concat(M.grafica(r, p)).filter(Boolean) : []).slice(0, basico() ? 1 : 9); spec = g;
     if ($('graficas').children.length !== g.length) $('graficas').innerHTML = g.map(() => '<figure><figcaption></figcaption><div class="gr"></div><details><summary>Ver datos</summary><div class="tabla"></div></details></figure>').join('');
     g.forEach((s, i) => { const f = $('graficas').children[i]; f.querySelector('figcaption').innerHTML = rico(s.titulo); HIDRO.grafica(f.querySelector('.gr'), s); const d = f.querySelector('details'); const t = () => { if (d.open) d.querySelector('.tabla').innerHTML = tabla(HIDRO.grafica.tabla(spec[i])); }; d.ontoggle = t; t(); });
     if (hay3d && M.escena) { if (nuevo) HIDRO.tres.mostrar(M.id, M.escena, r, p); else HIDRO.tres.actualizar(r, p); }
@@ -108,7 +116,7 @@
   // ---------------------------------------------------------------- Retos
   const azar = () => { const z = { ent: (a, b) => Math.floor(a + Math.random() * (b - a + 1)), paso: (a, b, k) => Number((a + k * Math.floor(Math.random() * (Math.round((b - a) / k) + 1))).toFixed(6)), de: (l) => l[Math.floor(Math.random() * l.length)] }; return z; };
   function nuevoReto() {
-    const x = (retoAct = M.reto(azar()));
+    const x = (retoAct = basico() ? (M.grupo === 's0' ? M.reto : (z) => HIDRO.facil(M, z))(azar()) : M.reto(azar()));
     $('reto').innerHTML = `<h2>Reto</h2><p id="reto-q">${rico(x.q)}</p><form>${x.ops ? HIDRO.simulacro.opciones(x, 'resp', 'reto-q') : ''}<div class="resp">${x.ops ? '' : `<label class="oculto" for="resp">Tu respuesta</label><input type="text" id="resp" inputmode="decimal" placeholder="Tu respuesta" autocomplete="off"><span>${rico(x.un || '')}</span>`}<button type="submit" class="btn" data-a="ver">Comprobar</button><button type="button" class="btn sec" data-a="otro">Otro reto</button></div></form><div id="veredicto" role="status"></div>`;
   }
   function calificar() {
@@ -142,5 +150,5 @@
     $('pie').innerHTML = [[a && `Autores: ${esc(a)}.`, d && `Docentes: ${esc(d)}.`, (a || d) && P.periodo && esc(P.periodo) + '.'].filter(Boolean).join(' '), 'Herramienta de estudio: compara cada resultado con tu procedimiento en el cuaderno.'].filter(Boolean).map((x) => `<p>${x}</p>`).join('');
   }
   // Acceso para pruebas y documentación.
-  HIDRO.lab = { estado: () => ({ id: M && M.id, p: { ...p }, r }), azar, poner: (q) => { p = limpio(M, { ...p, ...q }); pintarControles(); calcular(true); }, ir: (id) => { location.hash = id; }, tres: () => hay3d && !!(M && M.escena), informe: armarInforme };
+  HIDRO.lab = { nivel,  estado: () => ({ id: M && M.id, p: { ...p }, r }), azar, poner: (q) => { p = limpio(M, { ...p, ...q }); pintarControles(); calcular(true); }, ir: (id) => { location.hash = id; }, tres: () => hay3d && !!(M && M.escena), informe: armarInforme };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -4,7 +4,18 @@ Laboratorio web interactivo en 3D. Cada módulo tiene controles, escena 3D con o
 
 **Abrir el simulador:** https://apandrespenaloza.github.io/simulador_hidrobiolog-a_ing_agua/ (después de activar GitHub Pages)
 
+## Dos niveles
+
+Un botón arriba de los controles cambia el nivel:
+
+- **Muy básico** (con este abre): explicación con palabras de todos los días, pasos para probar, palabras clave, pocas perillas y preguntas fáciles. La cuenta queda en «Ver la cuenta paso a paso».
+- **Completo**: todas las perillas, el procedimiento y los retos de examen.
+
+El simulacro también deja escoger el nivel. Los textos del nivel básico están en `js/basico.js`.
+
 ## Módulos
+
+Primero vienen cuatro módulos «Desde cero»: quién vive en el agua, las partes de un lago, quién se come a quién y cómo se mide (mg/L). Después, los del curso:
 
 | Seguimiento | Unidad | Módulo | Idea central |
 |---|---|---|---|
@@ -61,7 +72,8 @@ La página *Verificación* compara el motor cada vez con tablas publicadas y cue
 - La migración vertical solo tiene en cuenta la luz.
 - Las constantes de crecimiento de las algas son valores típicos: cambian con la especie.
 - El embalse estratificado supone paredes verticales y consumo constante de oxígeno.
-- El módulo de BMWP trae 14 familias; la lista completa está en Roldán (2003).
+- El módulo de BMWP trae 17 familias; la lista completa está en Roldán (2003).
+- En «Quién se come a quién» las cantidades son un ejemplo: muestran si algo sube o baja, no cuánto.
 - Los casos de ejemplo no son mediciones de lugares reales.
 
 ## Archivos
@@ -71,6 +83,7 @@ La página *Verificación* compara el motor cada vez con tablas publicadas y cue
 | `js/proyecto.js` | Título, curso, autores |
 | `js/ecologia.js` | Motor: ecuaciones |
 | `js/modulos/` | Un archivo por módulo |
+| `js/basico.js` | Nivel muy básico |
 | `js/vida.js` | Agua, plantas y animales en 3D |
 | `js/simulacro.js` | Simulacro de examen |
 | `js/verificacion.js` | Valores de referencia |

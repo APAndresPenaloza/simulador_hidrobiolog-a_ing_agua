@@ -4,14 +4,17 @@ Laboratorio web interactivo en 3D. Cada módulo tiene controles, escena 3D con o
 
 **Abrir el simulador:** https://apandrespenaloza.github.io/simulador_hidrobiolog-a_ing_agua/ (después de activar GitHub Pages)
 
-## Dos niveles
+## Cómo está organizado
 
-Un botón arriba de los controles cambia el nivel:
+- **Inicio:** 24 clases en orden y un acuario. Por cada clase terminada se gana un ser vivo. El avance queda guardado en el navegador de cada persona.
+- **Clase paso a paso:** para quien empieza desde cero. Una idea por pantalla, qué mirar en la escena, una misión, palabras clave y preguntas fáciles. El botón *Escuchar* lee cada pantalla en voz alta, si el navegador tiene voz en español.
+- **Laboratorio:** todas las perillas, el procedimiento, las gráficas y los retos con nivel de examen.
+- **Palabras del agua:** glosario con buscador.
+- **Simulacro:** muy básico o completo, con nota sobre 5,0.
 
-- **Muy básico** (con este abre): explicación con palabras de todos los días, pasos para probar, palabras clave, pocas perillas y preguntas fáciles. La cuenta queda en «Ver la cuenta paso a paso».
-- **Completo**: todas las perillas, el procedimiento y los retos de examen.
+Los textos de las clases están en `js/basico.js`; los títulos y las misiones, al comienzo de `js/clase.js`.
 
-El simulacro también deja escoger el nivel. Los textos del nivel básico están en `js/basico.js`.
+Si cambias un archivo de `js/` o `css/`, cambia también el número `?v=` en `index.html`: así los navegadores cargan la versión nueva y no la que tenían guardada.
 
 ## Módulos
 
@@ -83,7 +86,9 @@ La página *Verificación* compara el motor cada vez con tablas publicadas y cue
 | `js/proyecto.js` | Título, curso, autores |
 | `js/ecologia.js` | Motor: ecuaciones |
 | `js/modulos/` | Un archivo por módulo |
-| `js/basico.js` | Nivel muy básico |
+| `js/basico.js` | Textos y preguntas de las clases |
+| `js/clase.js` | Clases, página de inicio, acuario y glosario |
+| `js/miniaturas.js` | Imágenes de las clases en el inicio |
 | `js/vida.js` | Agua, plantas y animales en 3D |
 | `js/simulacro.js` | Simulacro de examen |
 | `js/verificacion.js` | Valores de referencia |

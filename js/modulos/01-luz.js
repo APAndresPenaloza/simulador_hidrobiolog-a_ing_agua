@@ -38,7 +38,7 @@
         const T = HIDRO.tres, L = Math.max(r.zf * 1.25, p.z * 1.08, p.s * 1.4), H = 3.9, Y = (z) => H * (1 - z / L), turb = Math.min(1, 0.5 / p.s);
         o.c.pinta((u) => T.mez('#052430', turb > 0.35 ? '#8FB85A' : '#7FD4E4', Math.pow(Math.exp(-r.k * (1 - u) * L), 0.45))); o.cu.va(1.1, 0.7, Y(p.s), 4.15); o.di.position.set(1.1, Y(p.s), 0.7); o.an.position.y = Y(r.zf); o.se.position.set(-0.7, Y(p.z), 0.9); o.c2.va(-0.7, 0.9, Y(p.z), H);
         const h = Math.max(0.3, H - Y(r.zf)); o.al.y = Y(r.zf); o.al.obj.position.y = o.al.y; o.al.alto(h).meta(40 + 110 * turb); for (let i = 0; i < 150; i++) o.al.P[3 * i + 1] = Math.random() * h;
-        o.t1.texto(`Secchi ${N(p.s, 3)} m`).position.set(2.05, Y(p.s) + 0.24, 1.3); o.t2.texto(`1 %: ${N(r.zf, 3)} m`).position.set(-2.05, Y(r.zf) - 0.28, 1.3); o.t3.texto(`${N(r.pct, 3)} %`).position.set(-0.7, Y(p.z) + 0.33, 1.2);
+        o.t1.texto(`Secchi ${N(p.s, 3)} m`).position.set(2.05, Y(p.s) + 0.24, 1.3); o.t2.texto(`1 %: ${N(r.zf, 3)} m`).position.set(-2.05, Y(r.zf) - 0.28, 1.3); o.t3.texto(r.pct < 0.01 ? 'casi 0 %' : `${N(r.pct, 3)} %`).position.set(-0.7, Y(p.z) + 0.33, 1.2);
       },
       animar(o, t, dt) { o.c.ola(t); o.al.mover(dt); o.bo.rotation.z = 0.05 * Math.sin(t * 1.3); } },
     casos: [{ que: 'Secchi de 1 m: zona fótica, m', calc: () => Math.log(100) / M.kSecchi(1), ref: 2.7, tol: 0.02, fuente: 'Regla usual: 2,7 × Secchi' }, { que: 'k = 0,5 m⁻¹ a 2 m: luz, %', calc: () => M.luz(100, 0.5, 2), ref: 36.788, tol: 0.001, fuente: 'A mano: 100 ÷ e' }],

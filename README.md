@@ -1,6 +1,6 @@
 # Simulador de hidrobiología para Ingeniería del Agua
 
-Laboratorio web interactivo en 3D. Cada módulo tiene controles, escena 3D con organismos, resultados, revisión, procedimiento con los números puestos, gráficas y retos con corrección. Incluye un simulacro de examen con nota sobre 5,0.
+Laboratorio web interactivo en 3D. Cada módulo tiene controles, escena 3D con organismos, resultados, revisión, procedimiento con los números puestos, gráficas y retos con corrección. Incluye un simulacro de examen por seguimientos con nota sobre 5,0.
 
 **Abrir el simulador:** https://apandrespenaloza.github.io/simulador_hidrobiolog-a_ing_agua/ (después de activar GitHub Pages)
 
@@ -18,7 +18,7 @@ Si cambias un archivo de `js/` o `css/`, cambia también el número `?v=` en `in
 
 ## Módulos
 
-Primero vienen cuatro módulos «Desde cero»: quién vive en el agua, las partes de un lago, quién se come a quién y cómo se mide (mg/L). Después, los del curso:
+Primero vienen cuatro módulos «Desde cero»: quién vive en el agua, las partes de un lago, quién se come a quién y cómo se mide (mg/L). Después, los del curso, en las unidades del programa de Hidrobiología (41090212). Cada seguimiento evalúa dos unidades: el 1, las unidades 1 y 2; el 2, las 3 y 4; el 3, las 5 y 6. Es la misma división del [examen por seguimientos](https://apandrespenaloza.github.io/simuladores-segundo-semestre/?materia=hidrobiologia), que además tiene preguntas de teoría:
 
 | Seguimiento | Unidad | Módulo | Idea central |
 |---|---|---|---|
